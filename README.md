@@ -98,14 +98,33 @@ Following the Dec 23, 2026 exact certification of $N = 67..71$ (`arXiv:2612.4008
 | **101** | Odd | **618** | **8.253** | 578 (8.824) | `+40` | Skew | 419.6 | 5.0 | High-merit open odd sequence (`F = 8.253`) |
 | **105** | Odd | **732** | 7.531 | 620 (8.891) | `+112` | Skew | 381.1 | 5.0 | Open odd frontier out to $N = 105$ |
 
-*(Every single sequence in [`labs_results.json`](labs_results.json) and [`labs_open_results.json`](labs_open_results.json) — 32 verified records across `N = 10..105` — is independently audited in pure Python $O(N^2)$ by [`scripts/embed_html_data.py`](scripts/embed_html_data.py), confirming exact $C_k$, $E(s)$, $F(s)$, and $E(s) \equiv \lfloor N/2 \rfloor \pmod 4$.)*
+### Engine 4 — AVX-512 Pure `lssOrel` Bloom-SAW + `xLastovka` Flood-Fill (`labs_record_breaker.cpp` & `labs_xlastovka_strike.cpp`, $N = 121..154$)
+
+Targeting the unexplored even-length gap between GPU Tabu benchmarks ($N \le 120$) and Dimitrov's long-sequence append frontier ($N \ge 172$)—where even records have stood since **Knauer (2004)**—we engineered a **dual-array forward+mirror branchless AVX-512** kernel (`pad[3N]` + `rev[3N]`, contiguous `+1`-stride SIMD), an exact **even-lag-only $O(N/2)$ skew-symmetric kernel** (`~165M skew-evals/sec` on 4 cores; `7,500`-flip exact audit `0` discrepancies), a **512 KB L2-resident 3-hash Bloom-filter Self-Avoiding Walk (`lssOrel`)**, and **best-first priority-queue flood-fill (`xLastovka`)** around multi-offset skew bridges ($N \pm 1, N \pm 3$):
+
+| $N$ | Parity | Best $E$ | Merit Factor $F$ | 2026 Published Record $E_{\text{rec}}$ ($F_{\text{rec}}$) | Gap $\Delta E$ | Symmetry | Honest Verdict |
+|---:|:---:|---:|---:|---:|---:|:---:|:---|
+| **121** | Odd | **844** | **8.674** | 794 (9.220) | `+50` | Skew | Pure `lssOrel` Bloom-SAW (`-104` vs kick-Tabu; discovered in 2.6 s) |
+| **122** | **Even** | **885** | **8.409** | **885 (8.409)** | **`+0`** | NonSkew | **TIED 22-YEAR WORLD RECORD** (`Knauer 2004`; 40k-node `xLastovka` confirmed `E = 885` basin!) |
+| **123** | Odd | **901** | **8.396** | 865 (8.745) | `+36` | Skew | Pure `lssOrel` Bloom-SAW (`-72` vs kick-Tabu) |
+| **124** | **Even** | **942** | **8.161** | **922 (8.338)** | **`+20`** | NonSkew | Within `2.1%` (`5` mod-4 steps) of 22-year Knauer 2004 record! |
+| **125** | Odd | **934** | **8.365** | 894 (8.739) | `+40` | Skew | Pure `lssOrel` Bloom-SAW |
+| **140** | Even | **1286** | 7.621 | 1178 (8.319) | `+108` | NonSkew | Skew-Bridge + `lssOrel` (`-60` vs kick-Tabu) |
+| **141** | Odd | **1302** | 7.635 | 1126 (8.828) | `+176` | Skew | `2^{71}` skew subspace (`-56` vs kick-Tabu) |
+| **142** | Even | **1395** | 7.227 | 1235 (8.164) | `+160` | NonSkew | Weakest 2004 even record in `122..170`; `-64` vs kick-Tabu |
+| **144** | Even | **1332** | 7.784 | 1248 (8.308) | `+84` | NonSkew | `-208` energy drop from pure `lssOrel` Skew-Bridge! |
+| **152** | Even | **1648** | 7.010 | 1388 (8.323) | `+260` | NonSkew | Open long-even frontier |
+| **153** | Odd | **1548** | 7.561 | 1340 (8.735) | `+208` | Skew | `-168` energy drop from pure `lssOrel` Bloom-SAW |
+| **154** | Even | **1621** | 7.315 | 1429 (8.298) | `+192` | NonSkew | `-96` energy drop from pure `lssOrel` Skew-Bridge |
+
+*(Every single sequence in [`labs_results.json`](labs_results.json) and [`labs_open_results.json`](labs_open_results.json) — **45 verified records across 43 distinct lengths `N = 10..154`** — is independently audited in pure Python $O(N^2)$ by [`scripts/embed_html_data.py`](scripts/embed_html_data.py), confirming exact $C_k$, $E(s)$, $F(s)$, and $E(s) \equiv \lfloor N/2 \rfloor \pmod 4$.)*
 
 ---
 
 ## Brutally Honest Notes: Exact Proof vs. Heuristic Discovery
 
-1. **Certified Exact vs. Unproven Heuristic:** Only Engine 1 ($N \le 27$) provides a **mathematical proof of global optimality**. Engines 2 and 3 ($N = 31..105$) are stochastic metaheuristics: even when they match a proven optimum ($N = 31, 41, 51, 67, 71$) or tie a 22-year open world record ($N = 74, E = 341$), they establish constructive **upper bounds** on $E^*(N)$, never lower-bound certificates.
-2. **Why Unseeded Even $N$ Hits a Glass Wall (and How Skew-Bridge Cuts Through It):** Without skew-bridge seeding, 1.3 billion spin-flip evaluations at even $N = 74$ and $N = 84$ stalled at $E = 381$ ($F = 7.19$) and $E = 518$ ($F = 6.81$). Bridging from adjacent odd skew-symmetric optima ($N \pm 1$) dropped $N = 74$ straight to the **tied world record $E = 341$ ($F = 8.029$)** in `5.5 s`, and dropped $N = 84$ by `72` energy units to `E = 446` (`+16` from the record). An additional `2.83 billion`-evaluation breakout probe at $N = 74$ confirmed `E = 341` held firm against local perturbations.
+1. **Certified Exact vs. Unproven Heuristic:** Only Engine 1 ($N \le 27$) provides a **mathematical proof of global optimality**. Engines 2–4 ($N = 31..154$) are stochastic metaheuristics: even when they match proven optima ($N = 31, 41, 51, 67, 71$) or **blind-tie two 22-year open even-length world records ($N = 74, E = 341$ and $N = 122, E = 885$)**, they establish constructive **upper bounds** on $E^*(N)$, never lower-bound certificates.
+2. **Why Pure `lssOrel` Bloom-SAW Crushes Kick-Tabu (and Why Breaking $N \ge 122$ Strictly Needs Deeper Skew Valleys):** Replacing destructive random multi-flip kicks with cycle-free `lssOrel` Self-Avoiding Walks dropped odd skew energies by `56–168` points across `N = 121..155`, immediately bridging `N = 121 (E = 844)` to tie Knauer's 2004 **`N = 122 (E = 885, F = 8.409)`** record and pushing **`N = 124`** to **`E = 942`** (`+20` from `922`). However, `40,000`-node `xLastovka` priority-queue flood-fill around `N = 122 (E = 885)` found zero lower states inside that basin: strictly beating `E < 885` at `N = 122` or `E < 1235` at `N = 142` requires reaching deeper $F \ge 9.0$ odd skew valleys ($O(1.34^{N/2})$ effort — GPU-hour territory per `arXiv:2607.09688v1`).
 3. **Why Non-Skew Odd Optima ($N = 61, 75, 81$) & $N = 100$ Remain Hard:** At $N = 61, 75, 81$, the global best sequences are isolated *non-skew* basins (`E = 226, 329, 372`) sitting below the skew optima (`230, 341, 400`); finding those non-skew needles in $2^{75}$–$2^{100}$ typically requires massive GPU-cluster MTS (`Zhang et al., 2025`).
 4. **CPU Scaling Limit of Exact B&B:** Our single-lag outside-in relaxation scales roughly as $O(1.8^N)$ on CPU—fast enough to certify $N = 27$ in 42 ms, while pushing exact proofs to $N = 67..71$ requires coupled dual-multiplier relaxations on GPUs (`arXiv:2612.40087`).
 
@@ -114,7 +133,7 @@ Following the Dec 23, 2026 exact certification of $N = 67..71$ (`arXiv:2612.4008
 ## Quick Start
 
 ```bash
-# Build both C++17 + OpenMP engines (zero external dependencies)
+# Build all C++17 + OpenMP engines (zero external dependencies)
 make
 
 # Run Engine 1 Exact Prover (N=10..27) + Engine 2 MTS (N=31..81)
@@ -123,7 +142,11 @@ make
 # Run Engine 3 Open-Frontier Skew-Bridge MTS-BO Hunter (N=72..105)
 make hunt
 
-# Independently verify all 32 sequences in Python O(N^2) and update index.html + plot
+# Run Engine 4 AVX-512 Pure lssOrel Bloom-SAW (N=121..154) & xLastovka Strike (N=122, 124)
+make record-breaker
+make xlastovka
+
+# Independently verify all 45 sequence records in Python O(N^2) and update index.html + plot
 make verify
 make plot
 ```

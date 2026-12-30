@@ -11,7 +11,7 @@ import os
 import re
 import sys
 
-TARGET_HTML_NS = [13, 25, 31, 41, 51, 61, 67, 71, 72, 74, 75, 80, 81, 84, 90, 95, 100, 101, 105]
+TARGET_HTML_NS = [13, 25, 31, 41, 51, 61, 67, 71, 72, 74, 75, 81, 84, 95, 101, 105, 121, 122, 124, 144, 154]
 
 
 def verify_sequence(row):

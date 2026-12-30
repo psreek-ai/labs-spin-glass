@@ -1,6 +1,6 @@
 labs_solver
 labs_open_hunter
+labs_record_breaker
+labs_xlastovka_strike
 *.o
 __pycache__/
-*.pyc
-.DS_Store

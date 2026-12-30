@@ -77,28 +77,28 @@ def main():
               color="#94a3b8", linewidth=1.2, linestyle="-", alpha=0.6, zorder=2)
 
     ax_a.axvspan(8, 28.5, color="#dbeafe", alpha=0.35, zorder=0)
-    ax_a.axvspan(72, 108, color="#fee2e2", alpha=0.40, zorder=0)
+    ax_a.axvspan(72, 158, color="#fee2e2", alpha=0.40, zorder=0)
     ax_a.axvline(72, color="#dc2626", linestyle=":", linewidth=1.35, alpha=0.85, zorder=1)
 
     ax_a.axhline(golay, color="#7c3aed", linestyle="--", linewidth=1.5, zorder=3,
                  label=f"Golay Asymptotic Limit ($F_{{Golay}} = {golay:.4f}$)")
 
-    ax_a.scatter(ex_N, ex_F, s=74, color="#2563eb", edgecolor="#ffffff", linewidth=1.0,
+    ax_a.scatter(ex_N, ex_F, s=70, color="#2563eb", edgecolor="#ffffff", linewidth=1.0,
                  zorder=5, label="Engine 1: Certified Exact B&B ($N = 10..27$)")
-    ax_a.scatter(bn_N, bn_F, s=74, marker="s", color="#059669", edgecolor="#ffffff", linewidth=1.0,
+    ax_a.scatter(bn_N, bn_F, s=70, marker="s", color="#059669", edgecolor="#ffffff", linewidth=1.0,
                  zorder=5, label="Engine 2: 4-Core MTS Benchmark ($N = 31..71$)")
     ax_a.scatter([r["N"] for r in op_odd], [r["merit_factor"] for r in op_odd],
-                 s=135, marker="*", color="#dc2626", edgecolor="#ffffff", linewidth=0.8,
-                 zorder=6, label="Engine 3: Open Frontier Odd ($N = 73..105$)")
+                 s=130, marker="*", color="#dc2626", edgecolor="#ffffff", linewidth=0.8,
+                 zorder=6, label="Engine 3/4: Open Frontier Odd ($N = 73..153$)")
     ax_a.scatter([r["N"] for r in op_even], [r["merit_factor"] for r in op_even],
-                 s=82, marker="D", color="#e11d48", edgecolor="#ffffff", linewidth=0.9,
-                 zorder=6, label="Engine 3: Open Frontier Even ($N = 72..100$, Skew-Bridge)")
+                 s=80, marker="D", color="#e11d48", edgecolor="#ffffff", linewidth=0.9,
+                 zorder=6, label="Engine 3/4: Open Frontier Even ($N = 72..154$, Skew-Bridge)")
 
     r13 = by_n[13]
     ax_a.annotate(
         f"Barker-13\n$E^*={r13['energy']},\\ F={r13['merit_factor']:.3f}$",
-        xy=(13, r13["merit_factor"]), xytext=(22.0, 13.7),
-        fontsize=8.3, fontweight="bold", color="#1d4ed8",
+        xy=(13, r13["merit_factor"]), xytext=(24.0, 13.7),
+        fontsize=8.2, fontweight="bold", color="#1d4ed8",
         arrowprops=dict(arrowstyle="->", color="#2563eb", lw=1.1),
         bbox=dict(boxstyle="round,pad=0.3", fc="#eff6ff", ec="#93c5fd", lw=0.8)
     )
@@ -106,44 +106,44 @@ def main():
     if 74 in by_n:
         r74 = by_n[74]
         ax_a.annotate(
-            f"EVEN $N=74$ TIED RECORD!\n$E={r74['energy']},\\ F={r74['merit_factor']:.3f}$ (5.5s)",
-            xy=(74, r74["merit_factor"]), xytext=(43.0, 10.65),
-            fontsize=8.2, fontweight="bold", color="#9f1239",
+            f"EVEN $N=74$ TIED 2004!\n$E={r74['energy']},\\ F={r74['merit_factor']:.3f}$",
+            xy=(74, r74["merit_factor"]), xytext=(42.0, 10.65),
+            fontsize=8.0, fontweight="bold", color="#9f1239",
             arrowprops=dict(arrowstyle="->", color="#e11d48", lw=1.2),
             bbox=dict(boxstyle="round,pad=0.3", fc="#fff1f2", ec="#fda4af", lw=0.9)
         )
 
-    if 95 in by_n:
-        r95 = by_n[95]
+    if 122 in by_n:
+        r122 = by_n[122]
         ax_a.annotate(
-            f"$N=95$\n$E={r95['energy']},\\ F={r95['merit_factor']:.2f}$",
-            xy=(95, r95["merit_factor"]), xytext=(84.0, 10.85),
-            fontsize=8.0, fontweight="bold", color="#991b1b",
-            arrowprops=dict(arrowstyle="->", color="#dc2626", lw=1.0),
-            bbox=dict(boxstyle="round,pad=0.25", fc="#fef2f2", ec="#fca5a5", lw=0.8)
+            f"EVEN $N=122$ TIED 2004!\n$E={r122['energy']},\\ F={r122['merit_factor']:.3f}$",
+            xy=(122, r122["merit_factor"]), xytext=(101.0, 11.2),
+            fontsize=8.1, fontweight="bold", color="#9f1239",
+            arrowprops=dict(arrowstyle="->", color="#e11d48", lw=1.2),
+            bbox=dict(boxstyle="round,pad=0.3", fc="#fff1f2", ec="#fda4af", lw=0.9)
         )
 
     ax_a.text(18.2, 3.05, "Exact B&B\nCertified", ha="center", va="bottom",
-              fontsize=8.5, fontweight="bold", color="#1d4ed8", alpha=0.85)
-    ax_a.text(90.0, 3.05, "Open Frontier ($N \\geq 72$)\nExact Ground States Unproven", ha="center", va="bottom",
+              fontsize=8.4, fontweight="bold", color="#1d4ed8", alpha=0.85)
+    ax_a.text(115.0, 3.05, "Open Frontier ($N \\geq 72$)\nExact Ground States Unproven", ha="center", va="bottom",
               fontsize=8.3, fontweight="bold", color="#b91c1c", alpha=0.9)
 
-    ax_a.set_xlim(8, 108)
+    ax_a.set_xlim(8, 158)
     ax_a.set_ylim(2.7, 15.2)
     ax_a.set_xlabel("Sequence Length $N$", fontsize=11, fontweight="bold", labelpad=7)
     ax_a.set_ylabel("Merit Factor $F(s) = N^2 / (2 E(s))$", fontsize=11, fontweight="bold", labelpad=7)
-    ax_a.set_title("(a) LABS Merit Factor Landscape: Exact Prover ($N \\leq 27$) to Open Frontier ($N = 72..105$)",
-                   fontsize=11.0, fontweight="bold", pad=10, loc="left")
+    ax_a.set_title("(a) LABS Merit Factor Landscape: Exact Prover ($N \\leq 27$) to Open Frontier ($N = 72..154$)",
+                   fontsize=10.8, fontweight="bold", pad=10, loc="left")
     ax_a.grid(True, linestyle="--", alpha=0.45, color="#cbd5e1", zorder=1)
-    ax_a.legend(loc="lower center", bbox_to_anchor=(0.43, 0.02), frameon=True,
-                facecolor="#ffffff", edgecolor="#cbd5e1", fontsize=7.8)
+    ax_a.legend(loc="lower center", bbox_to_anchor=(0.45, 0.02), frameon=True,
+                facecolor="#ffffff", edgecolor="#cbd5e1", fontsize=7.6)
 
-    # Panel (b): Autocorrelation Sidelobes |C_k| for N = 13 (Exact), N = 74 (Tied Even Record), N = 95 (Open Odd)
+    # Panel (b): Autocorrelation Sidelobes |C_k| for N = 13 (Exact), N = 74 & N = 122 (BOTH Tied 22-Year Even World Records!)
     right_gs = gridspec.GridSpecFromSubplotSpec(3, 1, subplot_spec=outer[1], hspace=0.48)
     bar_specs = [
         (13, "(b) Barker-13 (Certified Exact)", "#2563eb", "#93c5fd"),
-        (74, "N = 74 EVEN (Tied World Record, Skew-Bridge)", "#e11d48", "#fda4af"),
-        (95, "N = 95 ODD (Open Frontier)", "#dc2626", "#fca5a5"),
+        (74, "N = 74 EVEN (Tied 2004 World Record)", "#e11d48", "#fda4af"),
+        (122, "N = 122 EVEN (Tied 2004 World Record, AVX-512 lssOrel)", "#be123c", "#fda4af"),
     ]
 
     for idx, (n_val, label, col_even, col_odd) in enumerate(bar_specs):
@@ -165,20 +165,20 @@ def main():
         sym_tag = "skew, $C_{\\mathrm{odd}}=0$" if row["skew_symmetric"] else "unconstrained non-skew"
         ax.set_title(
             f"{label} — $E={row['energy']}$, $F={row['merit_factor']:.3f}$ [{sym_tag}]",
-            fontsize=9.2, fontweight="bold", loc="left", pad=6
+            fontsize=9.0, fontweight="bold", loc="left", pad=6
         )
         ax.set_ylabel("$|C_k|$", fontsize=9.5, fontweight="bold")
         if idx == 2:
             ax.set_xlabel("Autocorrelation Lag $k$", fontsize=10.5, fontweight="bold", labelpad=5)
 
     fig.suptitle(
-        "Low-Autocorrelation Binary Sequences (LABS / Bernasconi Spin-Glass) — N = 10 to 105",
+        "Low-Autocorrelation Binary Sequences (LABS / Bernasconi Spin-Glass) — N = 10 to 154",
         fontsize=15.0, fontweight="bold", y=0.96, color="#0f172a"
     )
     fig.text(
         0.5, 0.912,
-        "4-Core C++17 OpenMP Exact B&B Prover + Branchless O(N)-Incremental Skew-Bridge MTS-BO Hunter (~130M evals/sec)",
-        ha="center", fontsize=9.8, color="#475569"
+        "4-Core C++17 OpenMP Exact B&B + AVX-512 lssOrel Bloom-SAW + xLastovka Skew-Bridge (Two 22-Year Even Records Tied: N=74, N=122)",
+        ha="center", fontsize=9.5, color="#475569"
     )
 
     os.makedirs("assets", exist_ok=True)
