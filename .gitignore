@@ -1,15 +1,6 @@
-# Compiled binaries & build artifacts
 labs_solver
+labs_open_hunter
 *.o
-*.out
-*.exe
-
-# Python cache
 __pycache__/
 *.pyc
-.venv/
-
-# OS / Editor files
 .DS_Store
-*.swp
-*~
