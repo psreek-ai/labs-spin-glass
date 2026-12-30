@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LABS / Bernasconi Spin-Glass Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-elevated: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --accent-blue: #2563eb;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --accent-violet: #7c3aed;
+      --spin-pos-bg: #2563eb;
+      --spin-pos-fg: #ffffff;
+      --spin-neg-bg: #e2e8f0;
+      --spin-neg-fg: #1e293b;
+      --spin-neg-border: #94a3b8;
+      --chart-grid: #e2e8f0;
+      --chart-axis: #64748b;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-page: #0b1120;
+        --bg-card: #111827;
+        --bg-subtle: #1e293b;
+        --bg-elevated: #334155;
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --border-color: #2d3a4f;
+        --accent-blue: #60a5fa;
+        --accent-emerald: #34d399;
+        --accent-amber: #fbbf24;
+        --accent-red: #f87171;
+        --accent-violet: #a78bfa;
+        --spin-pos-bg: #3b82f6;
+        --spin-pos-fg: #ffffff;
+        --spin-neg-bg: #1e293b;
+        --spin-neg-fg: #cbd5e1;
+        --spin-neg-border: #475569;
+        --chart-grid: #1e293b;
+        --chart-axis: #94a3b8;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --bg-elevated: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #2d3a4f;
+      --accent-blue: #60a5fa;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-red: #f87171;
+      --accent-violet: #a78bfa;
+      --spin-pos-bg: #3b82f6;
+      --spin-pos-fg: #ffffff;
+      --spin-neg-bg: #1e293b;
+      --spin-neg-fg: #cbd5e1;
+      --spin-neg-border: #475569;
+      --chart-grid: #1e293b;
+      --chart-axis: #94a3b8;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .spin-tile {
+      user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+
+    .spin-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+    }
+
+    .spin-pos {
+      background-color: var(--spin-pos-bg);
+      color: var(--spin-pos-fg);
+      border: 1px solid transparent;
+    }
+
+    .spin-neg {
+      background-color: var(--spin-neg-bg);
+      color: var(--spin-neg-fg);
+      border: 1px solid var(--spin-neg-border);
+    }
+
+    .spin-flash {
+      outline: 2.5px solid var(--accent-amber);
+      outline-offset: 1px;
+      transform: scale(1.08);
+    }
+
+    .seq-btn {
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      transition: all 0.15s ease;
+    }
+
+    .seq-btn:hover {
+      border-color: var(--accent-blue);
+      color: var(--text-primary);
+    }
+
+    .seq-btn.active {
+      background-color: var(--accent-blue);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b" style="border-color: var(--border-color);">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            LABS Spin-Glass Explorer
+          </h1>
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full mono"
+                style="background: rgba(37,99,235,0.14); color: var(--accent-blue);">
+            Bernasconi Model
+          </span>
+        </div>
+        <p class="mt-1.5 text-sm" style="color: var(--text-secondary);">
+          Low-Autocorrelation Binary Sequences &mdash; Exact 8-Fold Symmetry Branch-and-Bound (<span class="mono">N &le; 27</span>) &amp; 4-Core Memetic Tabu Search (<span class="mono">N &le; 81</span>)
+        </p>
+      </div>
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <button id="themeToggle"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer"
+                style="background: var(--bg-card); border-color: var(--border-color); color: var(--text-primary);">
+          Toggle Theme
+        </button>
+        <a href="https://github.com/psreek-ai/labs-spin-glass" target="_blank" rel="noopener noreferrer"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5"
+           style="background: var(--bg-card); border-color: var(--border-color); color: var(--text-primary);">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.95c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </header>
+
+    <!-- Sequence Selector -->
+    <section class="card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">
+          Select Verified Sequence Length N
+        </div>
+        <div class="flex items-center gap-3 text-xs" style="color: var(--text-muted);">
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--accent-blue);"></span>Certified Exact</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--accent-emerald);"></span>MTS Benchmark</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--accent-red);"></span>Open Frontier (N &ge; 72)</span>
+        </div>
+      </div>
+      <div id="seqSelector" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- Live Metrics Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="card rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Sidelobe Energy E(s)</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="metricEnergy" class="text-3xl font-extrabold mono">-</span>
+          <span id="metricDeltaE" class="text-xs font-bold mono"></span>
+        </div>
+        <div id="metricTargetE" class="mt-1 text-xs mono" style="color: var(--text-muted);">Verified target: -</div>
+      </div>
+
+      <div class="card rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Merit Factor F(s)</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="metricMerit" class="text-3xl font-extrabold mono">-</span>
+        </div>
+        <div class="mt-1 text-xs mono" style="color: var(--text-muted);">Golay limit: 12.3248</div>
+      </div>
+
+      <div class="card rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Max Sidelobe max|C<sub>k</sub>|</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="metricMaxC" class="text-3xl font-extrabold mono">-</span>
+          <span id="metricZeroOdd" class="text-xs font-semibold"></span>
+        </div>
+        <div id="metricMod4" class="mt-1 text-xs mono" style="color: var(--text-muted);">Invariant E mod 4: -</div>
+      </div>
+
+      <div class="card rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Regime &amp; Symmetry</div>
+        <div id="metricRegime" class="mt-1.5 text-sm font-bold">-</div>
+        <div id="metricSym" class="mt-1 text-xs mono" style="color: var(--text-muted);">-</div>
+      </div>
+    </section>
+
+    <!-- Interactive Spin Chain + Optimizer Controls -->
+    <section class="card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold">Interactive Spin Configuration <span class="mono text-sm font-normal" style="color: var(--text-muted);">s<sub>i</sub> &isin; {&minus;1, +1}</span></h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-secondary);">
+            Click any spin tile to flip s<sub>i</sub> &rarr; &minus;s<sub>i</sub> and watch E(s), F(s), and C<sub>k</sub> recompute instantaneously.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnReset"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer"
+                  style="background: var(--bg-subtle); border-color: var(--border-color); color: var(--text-primary);">
+            Reset Verified
+          </button>
+          <button id="btnScramble"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer"
+                  style="background: var(--bg-subtle); border-color: var(--border-color); color: var(--text-primary);">
+            Scramble Spins
+          </button>
+          <button id="btnStep"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer"
+                  style="background: var(--bg-subtle); border-color: var(--border-color); color: var(--text-primary);">
+            +1 Tabu Step
+          </button>
+          <label class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer"
+                 style="background: var(--bg-subtle); border-color: var(--border-color); color: var(--text-secondary);"
+                 title="Restrict Tabu Search to skew-symmetric subspace (odd N only)">
+            <input id="chkSkew" type="checkbox" class="accent-blue-600" />
+            <span>Skew-Sym</span>
+          </label>
+          <button id="btnTabu"
+                  class="px-4 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer shadow-sm"
+                  style="background: var(--accent-emerald);">
+            Run Tabu Search
+          </button>
+        </div>
+      </div>
+
+      <!-- Spin Tiles -->
+      <div id="spinGrid" class="flex flex-wrap gap-1.5"></div>
+
+      <!-- Bitstring Readout -->
+      <div class="subtle-box rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs mono">
+        <div class="truncate">
+          <span style="color: var(--text-muted);">s = </span>
+          <span id="bitstringReadout" class="select-all"></span>
+        </div>
+        <div id="tabuStatus" class="shrink-0 font-semibold" style="color: var(--accent-blue);">
+          Ready &mdash; click spins or scramble &amp; run Tabu Search
+        </div>
+      </div>
+    </section>
+
+    <!-- Charts Grid: Autocorrelation Spectrum + Live Tabu Energy Trajectory -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Autocorrelation Sidelobes C_k -->
+      <div class="card rounded-2xl p-4 sm:p-5 lg:col-span-2 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Autocorrelation Sidelobe Spectrum</h2>
+            <p class="text-xs" style="color: var(--text-secondary);">
+              C<sub>k</sub> = &Sigma;<sub>i=0..N&minus;1&minus;k</sub> s<sub>i</sub> s<sub>i+k</sub> &nbsp;|&nbsp; Hover bars to inspect lag k and C<sub>k</sub><sup>2</sup>
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button id="modeSigned" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer"
+                    style="background: var(--accent-blue); color: #fff;">Signed C<sub>k</sub></button>
+            <button id="modeAbs" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer border"
+                    style="background: var(--bg-subtle); border-color: var(--border-color); color: var(--text-secondary);">Magnitude |C<sub>k</sub>|</button>
+          </div>
+        </div>
+        <div class="relative w-full">
+          <canvas id="corrCanvas" height="240" class="w-full rounded-xl"></canvas>
+          <div id="corrTooltip"
+               class="hidden pointer-events-none absolute px-2.5 py-1.5 rounded-lg text-xs mono shadow-lg border"
+               style="background: var(--bg-card); border-color: var(--border-color); color: var(--text-primary);">
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabu Trajectory Sparkline -->
+      <div class="card rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-bold">Tabu Search Tunneling</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-secondary);">
+            Live steepest-descent O(N) energy trajectory E(t). Uphill moves cross glassy barriers via tabu tenure + aspiration.
+          </p>
+        </div>
+        <canvas id="trajCanvas" height="190" class="w-full rounded-xl"></canvas>
+        <div class="grid grid-cols-3 gap-2 text-center text-xs mono">
+          <div class="subtle-box rounded-lg p-2">
+            <div style="color: var(--text-muted);">Steps</div>
+            <div id="statSteps" class="font-bold text-sm mt-0.5">0</div>
+          </div>
+          <div class="subtle-box rounded-lg p-2">
+            <div style="color: var(--text-muted);">Best E</div>
+            <div id="statBestE" class="font-bold text-sm mt-0.5" style="color: var(--accent-emerald);">-</div>
+          </div>
+          <div class="subtle-box rounded-lg p-2">
+            <div style="color: var(--text-muted);">Target E</div>
+            <div id="statTargetE" class="font-bold text-sm mt-0.5" style="color: var(--accent-blue);">-</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Physics & Benchmark Context -->
+    <section class="card rounded-2xl p-4 sm:p-5 text-xs sm:text-sm space-y-2" style="color: var(--text-secondary);">
+      <h3 class="text-sm font-bold" style="color: var(--text-primary);">About the Bernasconi Spin-Glass (LABS) Benchmark</h3>
+      <p>
+        The Low-Autocorrelation Binary Sequences (LABS) problem defines a deterministic, disorder-free 4-body Ising spin glass with long-range antiferromagnetic interactions:
+        <span class="mono font-semibold" style="color: var(--text-primary);">E(s) = &Sigma;<sub>k=1..N&minus;1</sub> (&Sigma;<sub>i=0..N&minus;1&minus;k</sub> s<sub>i</sub> s<sub>i+k</sub>)<sup>2</sup></span>.
+        Because every flip couples all pairs across the chain, the energy landscape forms a "golf-course" topology of exponentially many narrow metastable traps. Exact global ground states were only recently extended to <span class="mono font-semibold">N &le; 71</span>, leaving <span class="mono font-semibold">N &ge; 72</span> an open computational frontier and a prominent benchmark for quantum optimization (QAOA / adiabatic annealing).
+      </p>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-2 pb-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs border-t" style="border-color: var(--border-color); color: var(--text-muted);">
+      <div>
+        Built with C++17 OpenMP Exact Branch-and-Bound &amp; O(N)-Incremental Memetic Tabu Search.
+      </div>
+      <div>
+        Source &amp; Verification Data:
+        <a href="https://github.com/psreek-ai/labs-spin-glass" target="_blank" rel="noopener noreferrer"
+           class="font-semibold underline" style="color: var(--accent-blue);">
+          https://github.com/psreek-ai/labs-spin-glass
+        </a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Verified Sequences Dataset (generated by labs_solver.cpp & verified O(N^2))
+    // =========================================================================
+    const VERIFIED_SEQUENCES = /*__LABS_DATA_PLACEHOLDER__*/[
+  {
+    "N": 13,
+    "energy": 6,
+    "merit_factor": 14.083333,
+    "certified_exact": true,
+    "open_frontier": false,
+    "skew_symmetric": true,
+    "spins_pm": "+++++--++-+-+"
+  },
+  {
+    "N": 25,
+    "energy": 36,
+    "merit_factor": 8.680556,
+    "certified_exact": true,
+    "open_frontier": false,
+    "skew_symmetric": false,
+    "spins_pm": "+++---+++++++-+-+--+--++-"
+  },
+  {
+    "N": 31,
+    "energy": 67,
+    "merit_factor": 7.171642,
+    "certified_exact": false,
+    "open_frontier": false,
+    "skew_symmetric": false,
+    "spins_pm": "++++------++---++--+--+--+-+-+-"
+  },
+  {
+    "N": 41,
+    "energy": 108,
+    "merit_factor": 7.782407,
+    "certified_exact": false,
+    "open_frontier": false,
+    "skew_symmetric": true,
+    "spins_pm": "-+--+-++-++++++++--++--++-+-+-+---++++---"
+  },
+  {
+    "N": 51,
+    "energy": 153,
+    "merit_factor": 8.5,
+    "certified_exact": false,
+    "open_frontier": false,
+    "skew_symmetric": true,
+    "spins_pm": "+--+--+-++-++------+-+++-+++-++++-+-+--+++----+++--"
+  },
+  {
+    "N": 61,
+    "energy": 230,
+    "merit_factor": 8.08913,
+    "certified_exact": false,
+    "open_frontier": false,
+    "skew_symmetric": true,
+    "spins_pm": "--+--+-+-++--+-++-++++-+-+-+--++--------+-+++----++------+++-"
+  },
+  {
+    "N": 67,
+    "energy": 241,
+    "merit_factor": 9.313278,
+    "certified_exact": false,
+    "open_frontier": false,
+    "skew_symmetric": true,
+    "spins_pm": "+++++++++++----+--+++--+++----++++-+--+-++-++--+--+++-+--+-+-+-+-+-"
+  },
+  {
+    "N": 71,
+    "energy": 275,
+    "merit_factor": 9.165455,
+    "certified_exact": false,
+    "open_frontier": false,
+    "skew_symmetric": true,
+    "spins_pm": "++----+--++++----+--++++-+++++++--++--++-+-+-+++-+--+++-+--+-++---+-++-"
+  },
+  {
+    "N": 75,
+    "energy": 341,
+    "merit_factor": 8.247801,
+    "certified_exact": false,
+    "open_frontier": true,
+    "skew_symmetric": true,
+    "spins_pm": "+--+--++-+++--+--+--+-++-+-+-+---+-+-++++++-++++++++----+++---++-+++--+++--"
+  },
+  {
+    "N": 81,
+    "energy": 400,
+    "merit_factor": 8.20125,
+    "certified_exact": false,
+    "open_frontier": true,
+    "skew_symmetric": true,
+    "spins_pm": "-+-+--+--+-+-+++++-++--+---+----+++-++-++---+++-++-+---+---++---+-+------+++-----"
+  }
+];
+
+    // =========================================================================
+    // State
+    // =========================================================================
+    let currentEntry = VERIFIED_SEQUENCES[0];
+    let spins = [];          // Int8 array of +1 / -1
+    let C = [];              // 1-indexed autocorrelation array C[1..N-1]
+    let energy = 0;
+    let chartMode = "signed"; // "signed" | "abs"
+    let lastFlippedIndices = new Set();
+
+    // Tabu Search state
+    let tabuRunning = false;
+    let tabuTimer = null;
+    let tabuIter = 0;
+    let tabuUntil = [];
+    let tabuBestE = Infinity;
+    let tabuBestSpins = [];
+    let trajHistory = []; // { iter, E, bestE }
+
+    // =========================================================================
+    // Exact O(N^2) Init & O(N) Incremental LABS Math
+    // =========================================================================
+    function computeFull(s) {
+      const N = s.length;
+      const arrC = new Array(N).fill(0);
+      let E = 0;
+      for (let k = 1; k < N; k++) {
+        let sum = 0;
+        for (let i = 0; i < N - k; i++) sum += s[i] * s[i + k];
+        arrC[k] = sum;
+        E += sum * sum;
+      }
+      return { E, C: arrC };
+    }
+
+    function deltaESingle(s, arrC, i) {
+      const N = s.length;
+      const si = s[i];
+      const maxK = Math.max(i, N - 1 - i);
+      let dE = 0;
+      for (let k = 1; k <= maxK; k++) {
+        let p = 0;
+        if (i - k >= 0) p += s[i - k];
+        if (i + k < N)  p += s[i + k];
+        if (p !== 0) {
+          const dC = -2 * si * p;
+          dE += dC * (2 * arrC[k] + dC);
+        }
+      }
+      return dE;
+    }
+
+    function applyFlipSingle(s, arrC, i) {
+      const N = s.length;
+      const si = s[i];
+      const maxK = Math.max(i, N - 1 - i);
+      let dE = 0;
+      for (let k = 1; k <= maxK; k++) {
+        let p = 0;
+        if (i - k >= 0) p += s[i - k];
+        if (i + k < N)  p += s[i + k];
+        if (p !== 0) {
+          const dC = -2 * si * p;
+          dE += dC * (2 * arrC[k] + dC);
+          arrC[k] += dC;
+        }
+      }
+      s[i] = -si;
+      return dE;
+    }
+
+    function deltaESkewPair(s, arrC, a, b) {
+      const N = s.length;
+      const sa = s[a], sb = s[b];
+      const diff = b - a;
+      let dE = 0;
+      for (let k = 2; k < N; k += 2) {
+        let dC = 0;
+        let pa = 0;
+        if (a - k >= 0) pa += s[a - k];
+        if (a + k < N)  pa += s[a + k];
+        if (pa !== 0) dC += -2 * sa * pa;
+
+        let pb = 0;
+        if (b - k >= 0) pb += s[b - k];
+        if (b + k < N)  pb += s[b + k];
+        if (pb !== 0) dC += -2 * sb * pb;
+
+        if (k === diff) dC += 4 * sa * sb;
+        if (dC !== 0) dE += dC * (2 * arrC[k] + dC);
+      }
+      return dE;
+    }
+
+    function applyFlipSkewPair(s, arrC, a, b) {
+      const N = s.length;
+      const sa = s[a], sb = s[b];
+      const diff = b - a;
+      let dE = 0;
+      for (let k = 2; k < N; k += 2) {
+        let dC = 0;
+        let pa = 0;
+        if (a - k >= 0) pa += s[a - k];
+        if (a + k < N)  pa += s[a + k];
+        if (pa !== 0) dC += -2 * sa * pa;
+
+        let pb = 0;
+        if (b - k >= 0) pb += s[b - k];
+        if (b + k < N)  pb += s[b + k];
+        if (pb !== 0) dC += -2 * sb * pb;
+
+        if (k === diff) dC += 4 * sa * sb;
+        if (dC !== 0) {
+          dE += dC * (2 * arrC[k] + dC);
+          arrC[k] += dC;
+        }
+      }
+      s[a] = -sa;
+      s[b] = -sb;
+      return dE;
+    }
+
+    function checkSkewSymmetric(s) {
+      const N = s.length;
+      if (N % 2 === 0) return false;
+      const m = (N - 1) >> 1;
+      for (let j = 1; j <= m; j++) {
+        const exp = (j & 1) ? -s[m - j] : s[m - j];
+        if (s[m + j] !== exp) return false;
+      }
+      return true;
+    }
+
+    function enforceSkewSymmetric(s) {
+      const N = s.length;
+      if (N % 2 === 0) return;
+      const m = (N - 1) >> 1;
+      s[m] = 1;
+      for (let j = 1; j <= m; j++) {
+        s[m + j] = (j & 1) ? -s[m - j] : s[m - j];
+      }
+    }
+
+    // =========================================================================
+    // UI Loading & Rendering
+    // =========================================================================
+    function stopTabu() {
+      tabuRunning = false;
+      if (tabuTimer !== null) {
+        clearTimeout(tabuTimer);
+        tabuTimer = null;
+      }
+      const btn = document.getElementById("btnTabu");
+      btn.textContent = "Run Tabu Search";
+      btn.style.background = "var(--accent-emerald)";
+    }
+
+    function resetTabuState() {
+      stopTabu();
+      tabuIter = 0;
+      tabuUntil = new Array(spins.length).fill(0);
+      tabuBestE = energy;
+      tabuBestSpins = spins.slice();
+      trajHistory = [{ iter: 0, E: energy, bestE: energy }];
+      document.getElementById("statSteps").textContent = "0";
+      document.getElementById("statBestE").textContent = energy;
+      document.getElementById("statTargetE").textContent = currentEntry.energy;
+      drawTrajectory();
+    }
+
+    function selectSequence(entry) {
+      stopTabu();
+      currentEntry = entry;
+      spins = Array.from(entry.spins_pm).map(ch => ch === "+" ? 1 : -1);
+      const res = computeFull(spins);
+      energy = res.E;
+      C = res.C;
+      lastFlippedIndices.clear();
+
+      // Default skew checkbox to match sequence symmetry (if odd N)
+      const chkSkew = document.getElementById("chkSkew");
+      chkSkew.disabled = (entry.N % 2 === 0);
+      chkSkew.checked = entry.skew_symmetric;
+
+      renderSelector();
+      renderSpins();
+      updateMetrics();
+      resetTabuState();
+      drawCorrelationChart();
+      document.getElementById("tabuStatus").textContent =
+        `Loaded verified N=${entry.N} (E=${entry.energy}, F=${entry.merit_factor.toFixed(4)})`;
+    }
+
+    function renderSelector() {
+      const container = document.getElementById("seqSelector");
+      container.innerHTML = "";
+      VERIFIED_SEQUENCES.forEach(entry => {
+        const btn = document.createElement("button");
+        btn.className = "seq-btn px-3 py-1.5 rounded-xl text-xs mono cursor-pointer inline-flex items-center gap-1.5" +
+                        (entry.N === currentEntry.N ? " active" : "");
+        const dotColor = entry.certified_exact
+          ? "var(--accent-blue)"
+          : (entry.open_frontier ? "var(--accent-red)" : "var(--accent-emerald)");
+        const activeDot = entry.N === currentEntry.N ? "#ffffff" : dotColor;
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${activeDot}"></span>N=${entry.N}`;
+        btn.title = `N=${entry.N}, E=${entry.energy}, F=${entry.merit_factor.toFixed(4)}`;
+        btn.onclick = () => selectSequence(entry);
+        container.appendChild(btn);
+      });
+    }
+
+    function renderSpins() {
+      const grid = document.getElementById("spinGrid");
+      grid.innerHTML = "";
+      const N = spins.length;
+      const compact = N >= 51;
+      for (let i = 0; i < N; i++) {
+        const tile = document.createElement("button");
+        const isPos = spins[i] > 0;
+        tile.className = `spin-tile mono rounded-lg flex flex-col items-center justify-center cursor-pointer ${isPos ? "spin-pos" : "spin-neg"} ${compact ? "w-8 h-10 text-xs" : "w-10 h-12 text-sm"}`;
+        if (lastFlippedIndices.has(i)) tile.classList.add("spin-flash");
+        tile.innerHTML = `<span class="font-bold leading-none">${isPos ? "+1" : "&minus;1"}</span><span class="text-[9px] opacity-70 mt-0.5">${i}</span>`;
+        tile.title = `Spin s[${i}] = ${isPos ? "+1" : "-1"} — click to flip`;
+        tile.onclick = () => {
+          stopTabu();
+          const dE = applyFlipSingle(spins, C, i);
+          energy += dE;
+          lastFlippedIndices = new Set([i]);
+          if (energy < tabuBestE) {
+            tabuBestE = energy;
+            tabuBestSpins = spins.slice();
+          }
+          renderSpins();
+          updateMetrics();
+          drawCorrelationChart();
+          document.getElementById("tabuStatus").textContent =
+            `Flipped s[${i}] -> ${spins[i] > 0 ? "+1" : "-1"} (ΔE = ${dE >= 0 ? "+" : ""}${dE})`;
+        };
+        grid.appendChild(tile);
+      }
+      document.getElementById("bitstringReadout").textContent = spins.map(v => v > 0 ? "+" : "-").join("");
+    }
+
+    function updateMetrics() {
+      const N = spins.length;
+      const F = (N * N) / (2.0 * energy);
+      const diff = energy - currentEntry.energy;
+      document.getElementById("metricEnergy").textContent = energy;
+      const deltaEl = document.getElementById("metricDeltaE");
+      if (diff === 0) {
+        deltaEl.textContent = "(= verified)";
+        deltaEl.style.color = "var(--accent-emerald)";
+      } else if (diff < 0) {
+        deltaEl.textContent = `(${diff} BETTER!)`;
+        deltaEl.style.color = "var(--accent-violet)";
+      } else {
+        deltaEl.textContent = `(+${diff})`;
+        deltaEl.style.color = "var(--accent-amber)";
+      }
+      document.getElementById("metricTargetE").textContent =
+        `Verified target: E = ${currentEntry.energy} (F = ${currentEntry.merit_factor.toFixed(4)})`;
+      document.getElementById("metricMerit").textContent = F.toFixed(4);
+
+      let maxC = 0;
+      let oddAllZero = true;
+      for (let k = 1; k < N; k++) {
+        const a = Math.abs(C[k]);
+        if (a > maxC) maxC = a;
+        if ((k & 1) === 1 && C[k] !== 0) oddAllZero = false;
+      }
+      document.getElementById("metricMaxC").textContent = maxC;
+      const oddEl = document.getElementById("metricZeroOdd");
+      oddEl.textContent = oddAllZero ? "(C_odd = 0)" : "";
+      oddEl.style.color = "var(--accent-emerald)";
+
+      const expectedMod4 = Math.floor(N / 2) % 4;
+      document.getElementById("metricMod4").textContent =
+        `E mod 4 = ${energy % 4} (exact invariant: ${expectedMod4})`;
+
+      const regEl = document.getElementById("metricRegime");
+      if (currentEntry.certified_exact) {
+        regEl.textContent = "Certified Exact Global Optimum";
+        regEl.style.color = "var(--accent-blue)";
+      } else if (currentEntry.open_frontier) {
+        regEl.textContent = "Open Frontier (N ≥ 72, Unproven)";
+        regEl.style.color = "var(--accent-red)";
+      } else {
+        regEl.textContent = "MTS Benchmark (N ≤ 71)";
+        regEl.style.color = "var(--accent-emerald)";
+      }
+
+      const isSkew = checkSkewSymmetric(spins);
+      document.getElementById("metricSym").textContent =
+        isSkew ? "Current state: Skew-Symmetric" : "Current state: Unconstrained";
+    }
+
+    // =========================================================================
+    // Canvas Chart 1: Autocorrelation Sidelobes C_k
+    // =========================================================================
+    let corrBarsMeta = [];
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function drawCorrelationChart() {
+      const canvas = document.getElementById("corrCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth || 600;
+      const height = 240;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const bg = cssVar("--bg-subtle");
+      const gridCol = cssVar("--chart-grid");
+      const axisCol = cssVar("--chart-axis");
+      const posCol = cssVar("--accent-blue");
+      const negCol = cssVar("--accent-red");
+      const absCol = cssVar("--accent-emerald");
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      const N = spins.length;
+      const lags = N - 1;
+      const padL = 38, padR = 14, padT = 18, padB = 28;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      let maxAbs = 1;
+      for (let k = 1; k < N; k++) {
+        if (Math.abs(C[k]) > maxAbs) maxAbs = Math.abs(C[k]);
+      }
+      const yMax = Math.max(2, maxAbs + 1);
+
+      const zeroY = chartMode === "signed" ? (padT + plotH / 2) : (padT + plotH);
+
+      // Horizontal grid lines & labels
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.fillStyle = axisCol;
+      ctx.strokeStyle = gridCol;
+      ctx.lineWidth = 1;
+      const step = yMax <= 5 ? 1 : Math.ceil(yMax / 4);
+      const ticks = [];
+      if (chartMode === "signed") {
+        for (let v = -yMax; v <= yMax; v += step) {
+          if (Math.abs(v) <= yMax) ticks.push(v);
+        }
+        if (!ticks.includes(0)) ticks.push(0);
+      } else {
+        for (let v = 0; v <= yMax; v += step) ticks.push(v);
+      }
+
+      ticks.forEach(v => {
+        const y = chartMode === "signed"
+          ? zeroY - (v / yMax) * (plotH / 2)
+          : zeroY - (v / yMax) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(width - padR, y);
+        ctx.strokeStyle = v === 0 ? axisCol : gridCol;
+        ctx.lineWidth = v === 0 ? 1.2 : 1;
+        ctx.stroke();
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(v), padL - 6, y);
+      });
+
+      // Bars
+      const slotW = plotW / lags;
+      const barW = Math.max(2, slotW * 0.74);
+      corrBarsMeta = [];
+
+      for (let k = 1; k <= lags; k++) {
+        const val = C[k];
+        const x = padL + (k - 1) * slotW + (slotW - barW) / 2;
+        let yTop, h, color;
+        if (chartMode === "signed") {
+          const barH = (Math.abs(val) / yMax) * (plotH / 2);
+          yTop = val >= 0 ? zeroY - barH : zeroY;
+          h = barH;
+          color = val >= 0 ? posCol : negCol;
+        } else {
+          const barH = (Math.abs(val) / yMax) * plotH;
+          yTop = zeroY - barH;
+          h = barH;
+          color = (k % 2 === 0) ? absCol : posCol;
+        }
+        if (Math.abs(val) > 0) {
+          ctx.fillStyle = color;
+          ctx.fillRect(x, yTop, barW, Math.max(1.5, h));
+        }
+        corrBarsMeta.push({ k, val, x, w: slotW });
+      }
+
+      // X-axis tick labels
+      ctx.fillStyle = axisCol;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xStep = lags <= 16 ? 1 : (lags <= 32 ? 2 : (lags <= 55 ? 5 : 10));
+      for (let k = 1; k <= lags; k++) {
+        if (k === 1 || k === lags || k % xStep === 0) {
+          const cx = padL + (k - 0.5) * slotW;
+          ctx.fillText(String(k), cx, padT + plotH + 7);
+        }
+      }
+    }
+
+    // Hover tooltip on correlation chart
+    (function setupCorrHover() {
+      const canvas = document.getElementById("corrCanvas");
+      const tip = document.getElementById("corrTooltip");
+      canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const found = corrBarsMeta.find(b => mx >= b.x - 2 && mx <= b.x + b.w + 2);
+        if (!found) {
+          tip.classList.add("hidden");
+          return;
+        }
+        tip.classList.remove("hidden");
+        tip.innerHTML = `lag k = <b>${found.k}</b><br>C<sub>${found.k}</sub> = <b>${found.val}</b> &nbsp;(C<sup>2</sup> = ${found.val * found.val})`;
+        const left = Math.min(rect.width - 155, Math.max(8, mx + 12));
+        const top = Math.max(8, my - 46);
+        tip.style.left = `${left}px`;
+        tip.style.top = `${top}px`;
+      });
+      canvas.addEventListener("mouseleave", () => tip.classList.add("hidden"));
+    })();
+
+    // =========================================================================
+    // Canvas Chart 2: Tabu Search Energy Trajectory
+    // =========================================================================
+    function drawTrajectory() {
+      const canvas = document.getElementById("trajCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth || 300;
+      const height = 190;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const bg = cssVar("--bg-subtle");
+      const gridCol = cssVar("--chart-grid");
+      const axisCol = cssVar("--chart-axis");
+      const curCol = cssVar("--accent-amber");
+      const bestCol = cssVar("--accent-emerald");
+      const targetCol = cssVar("--accent-blue");
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      const padL = 42, padR = 12, padT = 14, padB = 22;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      const pts = trajHistory;
+      let maxE = Math.max(currentEntry.energy * 1.4, ...pts.map(p => p.E));
+      let minE = Math.min(currentEntry.energy * 0.9, ...pts.map(p => p.bestE));
+      if (maxE <= minE) maxE = minE + 10;
+
+      const mapX = (idx) => padL + (pts.length <= 1 ? 0 : (idx / (pts.length - 1)) * plotW);
+      const mapY = (val) => padT + plotH - ((val - minE) / (maxE - minE)) * plotH;
+
+      // Target verified line
+      const ty = mapY(currentEntry.energy);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = targetCol;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(padL, ty);
+      ctx.lineTo(width - padR, ty);
+      ctx.stroke();
+      ctx.restore();
+
+      // Y labels
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.fillStyle = axisCol;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(Math.round(maxE)), padL - 5, padT + 4);
+      ctx.fillText(String(currentEntry.energy), padL - 5, ty);
+      ctx.fillText(String(Math.round(minE)), padL - 5, padT + plotH);
+
+      if (pts.length >= 2) {
+        // Current energy path (shows uphill barrier hops!)
+        ctx.strokeStyle = curCol;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = mapX(i), y = mapY(p.E);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Best-so-far envelope
+        ctx.strokeStyle = bestCol;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = mapX(i), y = mapY(p.bestE);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = axisCol;
+        ctx.textAlign = "center";
+        ctx.fillText("Scramble & click Run Tabu Search", padL + plotW / 2, padT + plotH / 2);
+      }
+
+      // Legend
+      ctx.textAlign = "left";
+      ctx.font = "10px ui-sans-serif, sans-serif";
+      ctx.fillStyle = curCol;
+      ctx.fillText("● E(t)", padL + 6, padT + 8);
+      ctx.fillStyle = bestCol;
+      ctx.fillText("● Best E", padL + 46, padT + 8);
+      ctx.fillStyle = targetCol;
+      ctx.fillText("--- Verified", padL + 102, padT + 8);
+    }
+
+    // =========================================================================
+    // Live In-Browser Steepest-Descent Tabu Search Step
+    // =========================================================================
+    function performTabuStep() {
+      const N = spins.length;
+      const useSkew = document.getElementById("chkSkew").checked && (N % 2 === 1);
+      if (useSkew && !checkSkewSymmetric(spins)) {
+        enforceSkewSymmetric(spins);
+        const res = computeFull(spins);
+        energy = res.E;
+        C = res.C;
+        tabuBestE = energy;
+        tabuBestSpins = spins.slice();
+      }
+
+      tabuIter++;
+
+      if (useSkew) {
+        const m = (N - 1) >> 1;
+        const minTabu = Math.max(2, Math.floor(m / 10));
+        const extraTabu = Math.max(2, Math.floor(m / 5));
+        let bestJ = -1, bestDE = Infinity, ties = 0;
+
+        for (let j = 1; j <= m; j++) {
+          const dE = deltaESkewPair(spins, C, m - j, m + j);
+          const admissible = (tabuUntil[j] <= tabuIter) || (energy + dE < tabuBestE);
+          if (!admissible) continue;
+          if (dE < bestDE) {
+            bestDE = dE;
+            bestJ = j;
+            ties = 1;
+          } else if (dE === bestDE) {
+            ties++;
+            if (Math.random() < 1 / ties) bestJ = j;
+          }
+        }
+        if (bestJ < 0) bestJ = 1 + Math.floor(Math.random() * m);
+
+        const a = m - bestJ, b = m + bestJ;
+        const dE = applyFlipSkewPair(spins, C, a, b);
+        energy += dE;
+        tabuUntil[bestJ] = tabuIter + minTabu + Math.floor(Math.random() * extraTabu);
+        lastFlippedIndices = new Set([a, b]);
+      } else {
+        const minTabu = Math.max(2, Math.floor(N / 10));
+        const extraTabu = Math.max(2, Math.floor(N / 5));
+        let bestI = -1, bestDE = Infinity, ties = 0;
+
+        for (let i = 0; i < N; i++) {
+          const dE = deltaESingle(spins, C, i);
+          const admissible = (tabuUntil[i] <= tabuIter) || (energy + dE < tabuBestE);
+          if (!admissible) continue;
+          if (dE < bestDE) {
+            bestDE = dE;
+            bestI = i;
+            ties = 1;
+          } else if (dE === bestDE) {
+            ties++;
+            if (Math.random() < 1 / ties) bestI = i;
+          }
+        }
+        if (bestI < 0) bestI = Math.floor(Math.random() * N);
+
+        const dE = applyFlipSingle(spins, C, bestI);
+        energy += dE;
+        tabuUntil[bestI] = tabuIter + minTabu + Math.floor(Math.random() * extraTabu);
+        lastFlippedIndices = new Set([bestI]);
+      }
+
+      if (energy < tabuBestE) {
+        tabuBestE = energy;
+        tabuBestSpins = spins.slice();
+      }
+
+      trajHistory.push({ iter: tabuIter, E: energy, bestE: tabuBestE });
+      if (trajHistory.length > 350) trajHistory.shift();
+
+      document.getElementById("statSteps").textContent = tabuIter;
+      document.getElementById("statBestE").textContent = tabuBestE;
+    }
+
+    function runTabuLoop() {
+      if (!tabuRunning) return;
+      // Do 1..3 steps per frame depending on N for responsive visual tunneling
+      const stepsPerTick = spins.length >= 61 ? 3 : 1;
+      for (let s = 0; s < stepsPerTick; s++) {
+        performTabuStep();
+        if (energy <= currentEntry.energy) {
+          stopTabu();
+          document.getElementById("tabuStatus").textContent =
+            `Reached verified target E=${energy} in ${tabuIter} Tabu steps!`;
+          break;
+        }
+      }
+      renderSpins();
+      updateMetrics();
+      drawCorrelationChart();
+      drawTrajectory();
+
+      if (tabuRunning) {
+        document.getElementById("tabuStatus").textContent =
+          `Tabu step ${tabuIter}: E=${energy}, best=${tabuBestE} (target ${currentEntry.energy})`;
+        tabuTimer = setTimeout(runTabuLoop, 28);
+      }
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    document.getElementById("btnReset").onclick = () => selectSequence(currentEntry);
+
+    document.getElementById("btnScramble").onclick = () => {
+      stopTabu();
+      const N = spins.length;
+      for (let i = 0; i < N; i++) spins[i] = Math.random() < 0.5 ? 1 : -1;
+      if (document.getElementById("chkSkew").checked && (N % 2 === 1)) {
+        enforceSkewSymmetric(spins);
+      }
+      const res = computeFull(spins);
+      energy = res.E;
+      C = res.C;
+      lastFlippedIndices.clear();
+      renderSpins();
+      updateMetrics();
+      resetTabuState();
+      drawCorrelationChart();
+      document.getElementById("tabuStatus").textContent =
+        `Scrambled N=${N} -> high-energy glassy state E=${energy}. Click Run Tabu Search!`;
+    };
+
+    document.getElementById("btnStep").onclick = () => {
+      stopTabu();
+      performTabuStep();
+      renderSpins();
+      updateMetrics();
+      drawCorrelationChart();
+      drawTrajectory();
+      document.getElementById("tabuStatus").textContent =
+        `Step ${tabuIter}: E=${energy}, best=${tabuBestE}`;
+    };
+
+    document.getElementById("btnTabu").onclick = () => {
+      if (tabuRunning) {
+        stopTabu();
+        document.getElementById("tabuStatus").textContent =
+          `Paused at step ${tabuIter} (E=${energy}, best=${tabuBestE})`;
+      } else {
+        // If already at verified minimum, automatically scramble slightly so the visitor sees tunneling!
+        if (energy <= currentEntry.energy && tabuIter === 0) {
+          const N = spins.length;
+          for (let i = 0; i < N; i++) spins[i] = Math.random() < 0.5 ? 1 : -1;
+          if (document.getElementById("chkSkew").checked && (N % 2 === 1)) {
+            enforceSkewSymmetric(spins);
+          }
+          const res = computeFull(spins);
+          energy = res.E;
+          C = res.C;
+          resetTabuState();
+        }
+        tabuRunning = true;
+        const btn = document.getElementById("btnTabu");
+        btn.textContent = "Pause Tabu";
+        btn.style.background = "var(--accent-amber)";
+        runTabuLoop();
+      }
+    };
+
+    document.getElementById("modeSigned").onclick = () => {
+      chartMode = "signed";
+      document.getElementById("modeSigned").style.background = "var(--accent-blue)";
+      document.getElementById("modeSigned").style.color = "#ffffff";
+      document.getElementById("modeAbs").style.background = "var(--bg-subtle)";
+      document.getElementById("modeAbs").style.color = "var(--text-secondary)";
+      drawCorrelationChart();
+    };
+
+    document.getElementById("modeAbs").onclick = () => {
+      chartMode = "abs";
+      document.getElementById("modeAbs").style.background = "var(--accent-blue)";
+      document.getElementById("modeAbs").style.color = "#ffffff";
+      document.getElementById("modeSigned").style.background = "var(--bg-subtle)";
+      document.getElementById("modeSigned").style.color = "var(--text-secondary)";
+      drawCorrelationChart();
+    };
+
+    document.getElementById("themeToggle").onclick = () => {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme");
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const next = cur ? (cur === "dark" ? "light" : "dark") : (prefersDark ? "light" : "dark");
+      root.setAttribute("data-theme", next);
+      drawCorrelationChart();
+      drawTrajectory();
+    };
+
+    window.addEventListener("resize", () => {
+      drawCorrelationChart();
+      drawTrajectory();
+    });
+
+    // Boot
+    if (VERIFIED_SEQUENCES.length > 0) {
+      selectSequence(VERIFIED_SEQUENCES[0]);
+    }
+  </script>
+</body>
+</html>
